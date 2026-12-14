@@ -54,6 +54,7 @@ import {
   X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { exportToCSV } from './utils/exportCSV';
 
 const navItems: { label: string; icon: LucideIcon; badge?: number }[] = [
   { label: 'Dashboard', icon: LayoutDashboard },
@@ -97,6 +98,26 @@ const stats = [
   { label: 'Upcoming Hearings', value: '12', change: '20%', icon: CalendarDays, tone: 'blue', up: true, points: '0,35 15,35 27,31 39,33 51,19 64,28 77,23 88,7 102,16 122,3' },
   { label: 'Pending Approvals', value: '32', change: '5%', icon: ClipboardCheck, tone: 'gold', up: false, points: '0,34 12,35 24,29 38,31 49,20 62,26 77,15 91,21 105,9 122,17' },
 ];
+
+const todayStamp = () => new Date().toISOString().split('T')[0];
+
+const casesRows = () => cases.map((c) => ({ 'Case ID': c.id, Title: c.title, Client: c.client, Type: c.type, Status: c.status, Lawyer: c.lawyer, Court: c.court }));
+const hearingsRows = () => hearings.map((h) => ({ Date: `${h.day} ${h.month}`, Case: h.title, 'Case ID': h.id, Court: h.court, Time: h.time, Type: h.type }));
+const statsRows = () => stats.map((s) => ({ Metric: s.label, Value: s.value, Change: `${s.up ? '+' : '-'}${s.change}`, Period: 'vs last month' }));
+
+function exportPage(page: string) {
+  const date = todayStamp();
+  if (page === 'Cases') return exportToCSV([{ rows: casesRows() }], `legaltrack-cases-${date}.csv`);
+  if (page === 'Hearing Calendar') return exportToCSV([{ rows: hearingsRows() }], `legaltrack-hearings-${date}.csv`);
+  exportToCSV(
+    [
+      { title: 'Dashboard Summary', rows: statsRows() },
+      { title: 'Recent Cases', rows: casesRows() },
+      { title: 'Upcoming Hearings', rows: hearingsRows() },
+    ],
+    `legaltrack-dashboard-${date}.csv`,
+  );
+}
 
 function App() {
   const [activePage, setActivePage] = useState('Dashboard');
@@ -154,7 +175,7 @@ function App() {
               <p className="heading-subtitle">{pageSubtitle}</p>
             </div>
             <div className="heading-actions">
-              <button className="button button-secondary"><Download size={16} /> Export</button>
+              <button className="button button-secondary" onClick={() => exportPage(activePage)}><Download size={16} /> Export</button>
               <button className="button button-primary" onClick={() => openPage('Cases')}><Plus size={17} /> New Case</button>
             </div>
           </div>
@@ -348,7 +369,7 @@ function TrackingPage() {
 }
 
 function ReportsPage() {
-  return <><ModuleHeader label="Reports & Insights" count="December 2026" action="Create Report" /><div className="report-cards"><div className="card report-highlight"><span className="card-kicker">Case success rate</span><strong>78.4%</strong><small><TrendingUp size={14} /> 5.2% from last month</small><div className="mini-bars">{[42, 52, 48, 67, 58, 77, 70, 88, 79, 92].map((height, index) => <i style={{ height: `${height}%` }} key={index} />)}</div></div><div className="card report-highlight"><span className="card-kicker">Avg. resolution time</span><strong>84 days</strong><small className="trend-down"><TrendingDown size={14} /> 12 days faster</small><div className="resolution-line"><span style={{ width: '72%' }} /></div><em>Target: 90 days</em></div><div className="card report-highlight"><span className="card-kicker">Client satisfaction</span><strong>4.8 <small>/ 5</small></strong><small><StarRating /> Based on 126 responses</small><div className="satisfaction-dots"><i /><i /><i /><i /><i /></div></div></div><div className="card report-table"><div className="card-header"><div><span className="card-kicker">Ready-to-use exports</span><h3>Saved Reports</h3></div><button className="button button-secondary"><Download size={15} /> Export CSV</button></div>{['Monthly Case Performance', 'Lawyer Workload Summary', 'Court-wise Case Distribution', 'Client Activity Report'].map((report, index) => <div className="report-row" key={report}><div className="report-file"><div className="file-icon"><BarChart3 size={16} /></div><div><strong>{report}</strong><span>Updated {index + 1} day{index ? 's' : ''} ago · CSV</span></div></div><button className="text-button"><Download size={14} /> Download</button></div>)}</div></>;
+  return <><ModuleHeader label="Reports & Insights" count="December 2026" action="Create Report" /><div className="report-cards"><div className="card report-highlight"><span className="card-kicker">Case success rate</span><strong>78.4%</strong><small><TrendingUp size={14} /> 5.2% from last month</small><div className="mini-bars">{[42, 52, 48, 67, 58, 77, 70, 88, 79, 92].map((height, index) => <i style={{ height: `${height}%` }} key={index} />)}</div></div><div className="card report-highlight"><span className="card-kicker">Avg. resolution time</span><strong>84 days</strong><small className="trend-down"><TrendingDown size={14} /> 12 days faster</small><div className="resolution-line"><span style={{ width: '72%' }} /></div><em>Target: 90 days</em></div><div className="card report-highlight"><span className="card-kicker">Client satisfaction</span><strong>4.8 <small>/ 5</small></strong><small><StarRating /> Based on 126 responses</small><div className="satisfaction-dots"><i /><i /><i /><i /><i /></div></div></div><div className="card report-table"><div className="card-header"><div><span className="card-kicker">Ready-to-use exports</span><h3>Saved Reports</h3></div><button className="button button-secondary" onClick={() => exportPage('Dashboard')}><Download size={15} /> Export CSV</button></div>{['Monthly Case Performance', 'Lawyer Workload Summary', 'Court-wise Case Distribution', 'Client Activity Report'].map((report, index) => <div className="report-row" key={report}><div className="report-file"><div className="file-icon"><BarChart3 size={16} /></div><div><strong>{report}</strong><span>Updated {index + 1} day{index ? 's' : ''} ago · CSV</span></div></div><button className="text-button"><Download size={14} /> Download</button></div>)}</div></>;
 }
 
 function NotificationsPage() {
